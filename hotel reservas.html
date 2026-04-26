@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hotel Reservas — Sistema de Gestión</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0f0f1a; color: #e0e0e0; min-height: 100vh; }
+    .app { max-width: 1150px; margin: 0 auto; padding: 28px 16px; }
+
+    .header { background: #1a1a2e; border-radius: 12px 12px 0 0; padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #e94560; }
+    .header h1 { font-size: 20px; font-weight: 600; color: #fff; letter-spacing: 0.4px; }
+    .badge { background: #e94560; color: #fff; font-size: 12px; padding: 4px 10px; border-radius: 20px; font-weight: 500; }
+
+    .toolbar { background: #16213e; padding: 12px 24px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid #2a2a4e; }
+    .btn { padding: 8px 15px; border-radius: 7px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; transition: opacity 0.15s, transform 0.1s; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { opacity: 0.82; }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: #e94560; color: #fff; }
+    .btn-edit    { background: #0f3460; color: #7ec8e3; }
+    .btn-delete  { background: #4a1b0c; color: #f0997b; }
+    .btn-export  { background: #085041; color: #5dcaa5; }
+    .btn-pdf     { background: #26215c; color: #afa9ec; }
+    .btn-cancel  { background: #2a2a3e; color: #aaa; border: 1px solid #444; }
+    .btn-save    { background: #e94560; color: #fff; }
+    .btn-load    { background: #0f3460; color: #7ec8e3; font-size: 12px; }
+
+    .content { background: #1a1a2e; border: 1px solid #2a2a4e; border-top: none; border-radius: 0 0 12px 12px; }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 16px 24px; border-bottom: 1px solid #2a2a4e; }
+    .stat { background: #16213e; border-radius: 8px; padding: 12px 14px; }
+    .stat-label { font-size: 11px; color: #7a7a9a; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-val { font-size: 22px; font-weight: 600; margin-top: 4px; }
+
+    .search-bar { padding: 12px 24px; border-bottom: 1px solid #2a2a4e; }
+    .search-bar input { width: 100%; padding: 9px 14px; border-radius: 8px; border: 1px solid #2a2a4e; background: #16213e; color: #e0e0e0; font-size: 13px; outline: none; }
+    .search-bar input:focus { border-color: #e94560; }
+    .search-bar input::placeholder { color: #5a5a7a; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead { background: #12122a; }
+    th { padding: 11px 16px; text-align: left; color: #7a7a9a; font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #2a2a4e; white-space: nowrap; }
+    td { padding: 11px 16px; border-bottom: 1px solid #1e1e38; color: #d0d0e8; vertical-align: middle; }
+    tr:hover td { background: #1e1e38; }
+    tr.selected td { background: #0f2040 !important; }
+    tr:last-child td { border-bottom: none; }
+    .res-id { font-family: monospace; font-weight: 600; color: #afa9ec; font-size: 12px; }
+    .price { font-weight: 600; color: #5dcaa5; font-family: monospace; }
+
+    .status { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+    .s-confirmada { background: #0f2a1a; color: #5dcaa5; border: 1px solid #1d5a38; }
+    .s-pendiente  { background: #2a1f00; color: #ef9f27; border: 1px solid #5a4000; }
+    .s-cancelada  { background: #2a0f0f; color: #e24b4a; border: 1px solid #5a1f1f; }
+
+    .row-actions { display: flex; gap: 6px; }
+    .action-btn { padding: 4px 10px; border-radius: 4px; border: none; cursor: pointer; font-size: 11px; font-weight: 500; }
+    .action-btn:hover { opacity: 0.8; }
+    .ab-edit { background: #0f3460; color: #7ec8e3; }
+    .ab-del  { background: #3a0f0f; color: #e24b4a; }
+    .empty { padding: 40px; text-align: center; color: #5a5a7a; font-size: 14px; }
+
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #1a1a2e; border: 1px solid #2a2a4e; border-radius: 12px; padding: 24px; width: 430px; max-width: 95vw; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+    .modal h2 { font-size: 17px; font-weight: 600; margin-bottom: 20px; color: #fff; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 11px; color: #7a7a9a; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .field input, .field select { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #2a2a4e; background: #16213e; color: #e0e0e0; font-size: 13px; outline: none; }
+    .field input:focus, .field select:focus { border-color: #e94560; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+    .err { font-size: 12px; color: #e24b4a; margin-top: 6px; display: none; }
+
+    .xml-modal { background: #1a1a2e; border: 1px solid #2a2a4e; border-radius: 12px; padding: 24px; width: 640px; max-width: 95vw; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+    .xml-modal h2 { font-size: 17px; font-weight: 600; margin-bottom: 16px; color: #fff; }
+    pre { background: #0d0d1a; border: 1px solid #2a2a4e; border-radius: 8px; padding: 16px; overflow-y: auto; flex: 1; font-size: 12px; color: #afa9ec; line-height: 1.7; font-family: 'Courier New', monospace; white-space: pre; }
+    .xml-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+
+    .toast { position: fixed; bottom: 24px; right: 24px; background: #16213e; border: 1px solid #2a2a4e; color: #e0e0e0; padding: 12px 18px; border-radius: 8px; font-size: 13px; z-index: 300; display: none; box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
+
+    @media (max-width: 600px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .field-row { grid-template-columns: 1fr; }
+      .toolbar { gap: 6px; }
+      .btn { font-size: 12px; padding: 7px 11px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <h1>🏨 Hotel Reservas — Sistema de Gestión XML</h1>
+    <span class="badge" id="count-badge">0 reservas</span>
+  </div>
+
+  <div class="toolbar">
+    <label class="btn btn-load">
+      📂 Cargar XML
+      <input type="file" id="xml-file-input" accept=".xml" onchange="loadXMLFile(event)" style="display:none">
+    </label>
+    <button class="btn btn-primary" onclick="openAdd()">+ Nueva reserva</button>
+    <button class="btn btn-edit" onclick="editSelected()">✎ Modificar</button>
+    <button class="btn btn-delete" onclick="deleteSelected()">✕ Eliminar</button>
+    <button class="btn btn-export" onclick="showXMLModal()">⬇ Exportar XML</button>
+    <button class="btn btn-pdf" onclick="exportPDF()">🖨 Exportar PDF</button>
+  </div>
+
+  <div class="content">
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Total reservas</div>
+        <div class="stat-val" style="color:#fff" id="stat-total">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Confirmadas</div>
+        <div class="stat-val" style="color:#5dcaa5" id="stat-conf">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Pendientes</div>
+        <div class="stat-val" style="color:#ef9f27" id="stat-pend">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Ingresos totales</div>
+        <div class="stat-val" style="color:#5dcaa5" id="stat-rev">$0</div>
+      </div>
+    </div>
+
+    <div class="search-bar">
+      <input type="text" id="search" placeholder="Buscar por cliente, tipo, estado o ID..." oninput="renderTable()">
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Cliente</th><th>Habitación</th>
+            <th>Entrada</th><th>Salida</th><th>Estado</th>
+            <th>Precio</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Agregar / Editar -->
+<div class="modal-bg" id="modal-form">
+  <div class="modal">
+    <h2 id="modal-title">Nueva reserva</h2>
+    <div class="field">
+      <label>Nombre del cliente *</label>
+      <input id="f-nombre" type="text" placeholder="Ej: Ana García">
+    </div>
+    <div class="field">
+      <label>Tipo de habitación *</label>
+      <select id="f-tipo">
+        <option value="individual">Individual</option>
+        <option value="doble">Doble</option>
+        <option value="suite">Suite</option>
+      </select>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Fecha de entrada *</label>
+        <input id="f-entrada" type="date">
+      </div>
+      <div class="field">
+        <label>Fecha de salida *</label>
+        <input id="f-salida" type="date">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Estado *</label>
+        <select id="f-estado">
+          <option value="confirmada">Confirmada</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="cancelada">Cancelada</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Precio ($) *</label>
+        <input id="f-precio" type="number" min="0" step="0.01" placeholder="0.00">
+      </div>
+    </div>
+    <div class="err" id="form-err">Por favor completa todos los campos correctamente.</div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeModal('modal-form')">Cancelar</button>
+      <button class="btn btn-save" onclick="saveReserva()">Guardar reserva</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Vista previa XML -->
+<div class="modal-bg" id="modal-xml">
+  <div class="xml-modal">
+    <h2>📄 Vista previa — reservas.xml</h2>
+    <pre id="xml-preview"></pre>
+    <div class="xml-actions">
+      <button class="btn btn-cancel" onclick="closeModal('modal-xml')">Cerrar</button>
+      <button class="btn btn-export" onclick="downloadXML()">⬇ Descargar reservas.xml</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let reservas = [];
+  let nextId   = 1;
+  let editId   = null;
+  let selected = null;
+
+  // Datos de ejemplo por defecto
+  const DEFAULT_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<reservas>
+  <reserva>
+    <id>R001</id><nombre>Carlos Mendoza</nombre><tipo>suite</tipo>
+    <entrada>2026-04-20</entrada><salida>2026-04-25</salida>
+    <estado>confirmada</estado><precio>1200.00</precio>
+  </reserva>
+  <reserva>
+    <id>R002</id><nombre>Laura Sanchez</nombre><tipo>doble</tipo>
+    <entrada>2026-04-22</entrada><salida>2026-04-24</salida>
+    <estado>pendiente</estado><precio>340.00</precio>
+  </reserva>
+  <reserva>
+    <id>R003</id><nombre>Miguel Torres</nombre><tipo>individual</tipo>
+    <entrada>2026-04-23</entrada><salida>2026-04-26</salida>
+    <estado>confirmada</estado><precio>210.00</precio>
+  </reserva>
+  <reserva>
+    <id>R004</id><nombre>Ana Ruiz</nombre><tipo>doble</tipo>
+    <entrada>2026-04-25</entrada><salida>2026-04-28</salida>
+    <estado>cancelada</estado><precio>480.00</precio>
+  </reserva>
+  <reserva>
+    <id>R005</id><nombre>Pedro Lopez</nombre><tipo>suite</tipo>
+    <entrada>2026-04-27</entrada><salida>2026-05-01</salida>
+    <estado>pendiente</estado><precio>1600.00</precio>
+  </reserva>
+</reservas>`;
+
+  parseXMLString(DEFAULT_XML);
+  renderTable();
+
+  function parseXMLString(xmlStr) {
+    const parser = new DOMParser();
+    const doc    = parser.parseFromString(xmlStr, 'application/xml');
+    const nodes  = doc.querySelectorAll('reserva');
+    reservas = [];
+    nodes.forEach(n => {
+      const r = {
+        id:      getText(n, 'id'),
+        nombre:  getText(n, 'nombre'),
+        tipo:    getText(n, 'tipo'),
+        entrada: getText(n, 'entrada'),
+        salida:  getText(n, 'salida'),
+        estado:  getText(n, 'estado'),
+        precio:  parseFloat(getText(n, 'precio')) || 0
+      };
+      reservas.push(r);
+      const num = parseInt(r.id.replace('R', ''));
+      if (num >= nextId) nextId = num + 1;
+    });
+  }
+
+  function getText(node, tag) {
+    const el = node.querySelector(tag);
+    return el ? el.textContent.trim() : '';
+  }
+
+  function loadXMLFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      parseXMLString(e.target.result);
+      renderTable();
+      showToast('Archivo "' + file.name + '" cargado correctamente.');
+    };
+    reader.readAsText(file, 'UTF-8');
+  }
+
+  function buildXML() {
+    let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<reservas>\n';
+    reservas.forEach(r => {
+      xml += `  <reserva>\n`;
+      xml += `    <id>${r.id}</id>\n`;
+      xml += `    <nombre>${escXML(r.nombre)}</nombre>\n`;
+      xml += `    <tipo>${r.tipo}</tipo>\n`;
+      xml += `    <entrada>${r.entrada}</entrada>\n`;
+      xml += `    <salida>${r.salida}</salida>\n`;
+      xml += `    <estado>${r.estado}</estado>\n`;
+      xml += `    <precio>${r.precio.toFixed(2)}</precio>\n`;
+      xml += `  </reserva>\n`;
+    });
+    xml += '</reservas>';
+    return xml;
+  }
+
+  function escXML(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function renderTable() {
+    const q = document.getElementById('search').value.toLowerCase();
+    const tbody = document.getElementById('tbody');
+    const filtered = reservas.filter(r =>
+      r.nombre.toLowerCase().includes(q) ||
+      r.tipo.toLowerCase().includes(q)   ||
+      r.estado.toLowerCase().includes(q) ||
+      r.id.toLowerCase().includes(q)
+    );
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" class="empty">No se encontraron reservas.</td></tr>';
+    } else {
+      tbody.innerHTML = filtered.map(r => `
+        <tr class="${selected === r.id ? 'selected' : ''}" onclick="selectRow('${r.id}')">
+          <td><span class="res-id">${r.id}</span></td>
+          <td>${escXML(r.nombre)}</td>
+          <td>${r.tipo}</td>
+          <td>${r.entrada}</td>
+          <td>${r.salida}</td>
+          <td><span class="status s-${r.estado}">${r.estado}</span></td>
+          <td class="price">$${r.precio.toLocaleString('es-MX', {minimumFractionDigits:2})}</td>
+          <td><div class="row-actions">
+            <button class="action-btn ab-edit" onclick="event.stopPropagation();editRow('${r.id}')">Editar</button>
+            <button class="action-btn ab-del"  onclick="event.stopPropagation();deleteRow('${r.id}')">Eliminar</button>
+          </div></td>
+        </tr>
+      `).join('');
+    }
+    updateStats();
+    document.getElementById('count-badge').textContent =
+      reservas.length + ' reserva' + (reservas.length !== 1 ? 's' : '');
+  }
+
+  function updateStats() {
+    document.getElementById('stat-total').textContent = reservas.length;
+    document.getElementById('stat-conf').textContent  = reservas.filter(r => r.estado === 'confirmada').length;
+    document.getElementById('stat-pend').textContent  = reservas.filter(r => r.estado === 'pendiente').length;
+    const total = reservas.reduce((s, r) => s + r.precio, 0);
+    document.getElementById('stat-rev').textContent   =
+      '$' + total.toLocaleString('es-MX', {minimumFractionDigits:2});
+  }
+
+  function selectRow(id) {
+    selected = selected === id ? null : id;
+    renderTable();
+  }
+
+  function openAdd() {
+    editId = null;
+    document.getElementById('modal-title').textContent = 'Nueva reserva';
+    document.getElementById('f-nombre').value  = '';
+    document.getElementById('f-tipo').value    = 'individual';
+    document.getElementById('f-entrada').value = '';
+    document.getElementById('f-salida').value  = '';
+    document.getElementById('f-estado').value  = 'confirmada';
+    document.getElementById('f-precio').value  = '';
+    document.getElementById('form-err').style.display = 'none';
+    document.getElementById('modal-form').classList.add('open');
+  }
+
+  function editRow(id) {
+    const r = reservas.find(x => x.id === id);
+    if (!r) return;
+    editId = id;
+    document.getElementById('modal-title').textContent = 'Modificar reserva — ' + id;
+    document.getElementById('f-nombre').value  = r.nombre;
+    document.getElementById('f-tipo').value    = r.tipo;
+    document.getElementById('f-entrada').value = r.entrada;
+    document.getElementById('f-salida').value  = r.salida;
+    document.getElementById('f-estado').value  = r.estado;
+    document.getElementById('f-precio').value  = r.precio;
+    document.getElementById('form-err').style.display = 'none';
+    document.getElementById('modal-form').classList.add('open');
+  }
+
+  function editSelected() {
+    if (!selected) { showToast('Selecciona una reserva primero.'); return; }
+    editRow(selected);
+  }
+
+  function saveReserva() {
+    const nombre  = document.getElementById('f-nombre').value.trim();
+    const tipo    = document.getElementById('f-tipo').value;
+    const entrada = document.getElementById('f-entrada').value;
+    const salida  = document.getElementById('f-salida').value;
+    const estado  = document.getElementById('f-estado').value;
+    const precio  = parseFloat(document.getElementById('f-precio').value);
+    const errEl   = document.getElementById('form-err');
+
+    if (!nombre || !entrada || !salida || isNaN(precio) || precio < 0) {
+      errEl.textContent = 'Por favor completa todos los campos correctamente.';
+      errEl.style.display = 'block'; return;
+    }
+    if (salida <= entrada) {
+      errEl.textContent = 'La fecha de salida debe ser posterior a la de entrada.';
+      errEl.style.display = 'block'; return;
+    }
+    errEl.style.display = 'none';
+
+    if (editId) {
+      const idx = reservas.findIndex(r => r.id === editId);
+      reservas[idx] = { id: editId, nombre, tipo, entrada, salida, estado, precio };
+      showToast('Reserva ' + editId + ' actualizada.');
+    } else {
+      const id = 'R' + String(nextId++).padStart(3, '0');
+      reservas.push({ id, nombre, tipo, entrada, salida, estado, precio });
+      showToast('Reserva ' + id + ' creada.');
+    }
+    closeModal('modal-form');
+    renderTable();
+  }
+
+  function deleteRow(id) {
+    if (!confirm('¿Eliminar la reserva ' + id + '? Esta accion no se puede deshacer.')) return;
+    reservas = reservas.filter(r => r.id !== id);
+    if (selected === id) selected = null;
+    showToast('Reserva ' + id + ' eliminada.');
+    renderTable();
+  }
+
+  function deleteSelected() {
+    if (!selected) { showToast('Selecciona una reserva primero.'); return; }
+    deleteRow(selected);
+  }
+
+  function showXMLModal() {
+    document.getElementById('xml-preview').textContent = buildXML();
+    document.getElementById('modal-xml').classList.add('open');
+  }
+
+  function downloadXML() {
+    const blob = new Blob([buildXML()], { type: 'application/xml;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'reservas.xml';
+    a.click();
+    showToast('reservas.xml descargado.');
+  }
+
+  function exportPDF() {
+    const win = window.open('', '_blank');
+    const rows = reservas.map(r => `
+      <tr>
+        <td>${r.id}</td>
+        <td>${escXML(r.nombre)}</td>
+        <td>${r.tipo}</td>
+        <td>${r.entrada}</td>
+        <td>${r.salida}</td>
+        <td>${r.estado}</td>
+        <td>$${r.precio.toLocaleString('es-MX', {minimumFractionDigits:2})}</td>
+      </tr>`).join('');
+
+    win.document.write(`<!DOCTYPE html><html lang="es"><head>
+      <meta charset="UTF-8">
+      <title>Reservas Hotel — Reporte</title>
+      <style>
+        body { font-family: Arial, sans-serif; padding: 30px; color: #222; }
+        h1 { font-size: 20px; margin-bottom: 6px; }
+        p  { font-size: 13px; color: #666; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { background: #1a1a2e; color: white; padding: 10px 12px; text-align: left; }
+        td { padding: 9px 12px; border-bottom: 1px solid #ddd; }
+        tr:nth-child(even) td { background: #f5f5f5; }
+        .footer { margin-top: 20px; font-size: 12px; color: #999; }
+      </style>
+    </head><body>
+      <h1>Hotel Reservas — Reporte General</h1>
+      <p>Generado el ${new Date().toLocaleDateString('es-MX', {dateStyle:'long'})} | Total: ${reservas.length} reservas</p>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Cliente</th><th>Habitacion</th><th>Entrada</th><th>Salida</th><th>Estado</th><th>Precio</th></tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="footer">Sistema de Gestion de Reservas — Archivo XML</div>
+      <script>window.onload = () => { window.print(); }<\/script>
+    </body></html>`);
+    win.document.close();
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = 'none'; }, 3000);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-bg.open').forEach(m => m.classList.remove('open'));
+    }
+  });
+</script>
+</body>
+</html>
